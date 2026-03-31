@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RWAPond | 全球现实资产代币化数据终端</title>
+    <style>
+        /* ================= 核心变量：琥珀金、米白与深邃质感 ================= */
+        :root {
+            --bg-base: #030305;
+            --bg-panel: rgba(12, 10, 15, 0.4);
+            --text-main: #e8e4c9; /* 米白色 */
+            --text-muted: #8c8875;
+            --accent-gold: #d4af37; /* 琥珀金 */
+            --accent-gold-light: #f5d76e;
+            --accent-glow: rgba(212, 175, 55, 0.4);
+            --glass-bg: rgba(255, 255, 255, 0.015);
+            --glass-border: rgba(212, 175, 55, 0.15);
+            --glass-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+            --radius-xl: 24px;
+            --radius-lg: 16px;
+            --radius-md: 10px;
+            --nav-height: 80px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+        
+        body { background-color: var(--bg-base); color: var(--text-main); line-height: 1.8; overflow-x: hidden; font-weight: 300; scroll-behavior: smooth;}
+
+        .sys-cite { display: none; }
+
+        /* ================= 1. 炫酷底层动态背景与特效 ================= */
+        
+        /* 柔和漫反射环境光 */
+        .ambient-light {
+            position: fixed; width: 60vw; height: 60vw; border-radius: 50%; filter: blur(120px); opacity: 0.5; z-index: -10; pointer-events: none;
+            animation: floatOrb 25s infinite alternate ease-in-out;
+        }
+        .light-top { background: rgba(212, 175, 55, 0.08); top: -20%; left: -10%; }
+        .light-bottom { background: rgba(245, 215, 110, 0.04); bottom: -10%; right: -10%; animation-delay: -10s; }
+
+        /* 全屏科幻扫描线 */
+        .scanline {
+            position: fixed; top: 0; left: 0; width: 100%; height: 2px; z-index: 999; pointer-events: none;
+            background: linear-gradient(to right, transparent, var(--accent-gold), transparent);
+            box-shadow: 0 0 10px var(--accent-gold); opacity: 0.3; animation: scanDown 6s linear infinite;
+        }
+
+        /* 极简网格叠加 */
+        .bg-grid {
+            position: fixed; inset: 0; z-index: -11; pointer-events: none;
+            background-image: linear-gradient(to right, rgba(255,255,255,0.015) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 60px 60px;
+            mask-image: radial-gradient(circle at center, black 20%, transparent 80%); -webkit-mask-image: radial-gradient(circle at center, black 20%, transparent 80%);
+        }
+
+        @keyframes floatOrb { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(10%, 10%) scale(1.1); } }
+        @keyframes scanDown { 0% { top: -10px; } 100% { top: 100vh; } }
+
+        /* 顶部滚动进度条 */
+        .scroll-progress { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, #8c7320, var(--accent-gold-light)); z-index: 1000; width: 0%; box-shadow: 0 0 10px var(--accent-gold); transition: width 0.1s;}
+
+        /* ================= 2. 导航栏 & 原版精美 LOGO ================= */
+        header {
+            position: fixed; top: 0; left: 0; width: 100%; height: var(--nav-height);
+            background: rgba(3, 3, 5, 0.7); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+            border-bottom: 1px solid var(--glass-border); z-index: 100; display: flex; align-items: center;
+        }
+        .nav-container { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 1600px; margin: 0 auto; padding: 0 4%; }
+        
+        .logo-group { display: flex; align-items: center; gap: 16px; cursor: pointer; text-decoration: none; }
+        .logo-mark { position: relative; display: flex; justify-content: center; align-items: center; }
+        .logo-mark.nav-size { width: 44px; height: 44px; }
+        .logo-mark.footer-size { width: 80px; height: 80px; margin-bottom: 24px; }
+        
+        /* LOGO 动画核心类 */
+        .logo-ring-outer {
+            position: absolute; width: 100%; height: 100%; border-radius: 50%;
+            border: 2px solid transparent; border-top-color: var(--accent-gold); border-bottom-color: rgba(255,255,255,0.2);
+            animation: spin 8s linear infinite; transition: all 0.3s;
+        }
+        .logo-ring-inner {
+            position: absolute; width: 60%; height: 60%; border-radius: 50%;
+            border: 2px dashed rgba(255,255,255,0.4); border-left-color: var(--accent-gold-light);
+            animation: spin-reverse 5s linear infinite;
+        }
+        .logo-core {
+            width: 20%; height: 20%; background: var(--accent-gold); border-radius: 50%; box-shadow: 0 0 12px var(--accent-gold);
+            animation: pulse 2s ease-in-out infinite alternate;
+        }
+
+        .logo-group:hover .logo-ring-outer { border-top-color: #fff; border-bottom-color: var(--accent-gold); box-shadow: 0 0 20px rgba(212, 175, 55, 0.4); }
+        .logo-group:hover .logo-core { transform: scale(1.5); box-shadow: 0 0 20px var(--accent-gold-light); }
+        
+        .logo-text { font-size: 1.5rem; font-weight: 600; color: #fff; letter-spacing: 0.5px; } .logo-text span { color: var(--accent-gold); }
+        
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes spin-reverse { 100% { transform: rotate(-360deg); } }
+        @keyframes pulse { 0% { transform: scale(0.8); opacity: 0.8;} 100% { transform: scale(1.2); opacity: 1; box-shadow: 0 0 20px var(--accent-gold); } }
+
+        /* ================= 3. 首页 Hero (分栏炫酷排版) ================= */
+        .hero-section {
+            height: 100vh; width: 100%; max-width: 1600px; margin: 0 auto; padding: 0 4%;
+            display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 1;
+        }
+
+        .hero-left { flex: 1; max-width: 650px; padding-top: 40px;}
+        .hero-right { flex: 1; display: flex; justify-content: center; align-items: center; position: relative; height: 100%; }
+
+        /* 左侧文字区 */
+        .hero-subtitle { font-size: 1.2rem; color: var(--accent-gold); letter-spacing: 4px; text-transform: uppercase; margin-bottom: 24px; position: relative; display: inline-block;}
+        .hero-subtitle::after { content: ''; position: absolute; right: -60px; top: 50%; width: 40px; height: 1px; background: var(--accent-gold); }
+        
+        .hero-title {
+            font-size: 4.5rem; font-weight: 300; letter-spacing: -2px; line-height: 1.1; margin-bottom: 24px;
+            background: linear-gradient(135deg, #fff 20%, var(--accent-gold-light) 50%, #fff 80%);
+            background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            animation: shimmer 5s linear infinite;
+        }
+        
+        .hero-desc { font-size: 1.15rem; color: var(--text-muted); margin-bottom: 40px; max-width: 550px; line-height: 1.7;}
+        
+        .hero-btn {
+            display: inline-flex; align-items: center; gap: 12px; padding: 16px 32px;
+            background: rgba(212, 175, 55, 0.1); border: 1px solid var(--accent-gold); border-radius: 100px;
+            color: var(--accent-gold-light); font-size: 1rem; letter-spacing: 1px; text-decoration: none;
+            transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); cursor: pointer; overflow: hidden; position: relative;
+        }
+        .hero-btn::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent); transition: 0.5s; }
+        .hero-btn:hover { background: var(--accent-gold); color: #000; box-shadow: 0 0 30px rgba(212, 175, 55, 0.5); transform: translateY(-3px);}
+        .hero-btn:hover::before { left: 100%; }
+
+        /* 右侧：超大炫酷动态 LOGO 与轨道元素 */
+        .mega-logo-container { position: relative; width: 400px; height: 400px; display: flex; justify-content: center; align-items: center; perspective: 1000px;}
+        
+        .logo-mark.mega-size { width: 250px; height: 250px; }
+        .mega-size .logo-ring-outer { border-width: 4px; }
+        .mega-size .logo-ring-inner { border-width: 4px; }
+        .mega-size .logo-core { box-shadow: 0 0 60px var(--accent-gold); }
+
+        /* 轨道上的数据节点 */
+        .orbit-track { position: absolute; width: 400px; height: 400px; border-radius: 50%; border: 1px solid rgba(212, 175, 55, 0.05); animation: spin 20s linear infinite;}
+        .orbit-node { position: absolute; padding: 8px 16px; background: rgba(10,10,15,0.8); border: 1px solid var(--glass-border); border-radius: 20px; color: var(--accent-gold-light); font-size: 0.85rem; backdrop-filter: blur(10px); display: flex; align-items: center; gap: 8px; box-shadow: 0 0 20px rgba(0,0,0,0.5);}
+        .orbit-node::before { content: ''; width: 8px; height: 8px; background: var(--accent-gold); border-radius: 50%; box-shadow: 0 0 10px var(--accent-gold);}
+        
+        .node-1 { top: -20px; left: 50%; transform: translateX(-50%) rotate(0deg); animation: counter-spin 20s linear infinite;}
+        .node-2 { bottom: 40px; right: -20px; transform: rotate(0deg); animation: counter-spin 20s linear infinite;}
+        .node-3 { bottom: 40px; left: -20px; transform: rotate(0deg); animation: counter-spin 20s linear infinite;}
+        
+        @keyframes counter-spin { 100% { transform: rotate(-360deg); } }
+
+        /* ================= 4. Web-App 仪表盘架构 (侧边栏 + 主内容区) ================= */
+        .app-layout { display: flex; max-width: 1600px; margin: 0 auto; padding: 40px 4%; gap: 40px; position: relative; z-index: 2;}
+
+        /* 左侧固定的控制台导航 */
+        .sidebar {
+            width: 280px; flex-shrink: 0; position: sticky; top: calc(var(--nav-height) + 40px); height: calc(100vh - 160px);
+            display: flex; flex-direction: column; gap: 32px; padding: 32px;
+            background: var(--bg-panel); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--glass-border); border-radius: var(--radius-xl); box-shadow: var(--glass-shadow);
+        }
+        
+        .nav-menu { display: flex; flex-direction: column; gap: 12px; list-style: none; }
+        .nav-item a {
+            display: flex; align-items: center; gap: 12px; padding: 14px 20px; text-decoration: none; color: var(--text-muted);
+            font-size: 1.05rem; border-radius: 12px; transition: all 0.3s ease; border: 1px solid transparent;
+        }
+        .nav-item a:hover, .nav-item a.active { background: rgba(212, 175, 55, 0.1); color: var(--accent-gold-light); border-color: rgba(212, 175, 55, 0.2); transform: translateX(5px); }
+
+        /* 右侧主内容区 */
+        .main-content { flex: 1; min-width: 0; padding-bottom: 100px; }
+        .page-section { padding-top: 40px; margin-bottom: 80px; scroll-margin-top: 40px; opacity: 0; transform: translateY(40px); transition: 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        .page-section.visible { opacity: 1; transform: translateY(0); }
+        
+        .section-header { margin-bottom: 32px; }
+        .section-header h2 { font-size: 2.2rem; font-weight: 400; color: #fff; display: flex; align-items: center; gap: 16px;}
+        .section-header h2::before { content: ''; display: block; width: 6px; height: 28px; background: var(--accent-gold); border-radius: 3px; box-shadow: 0 0 10px var(--accent-gold);}
+
+        /* ================= 5. 全息 3D 模块化卡片 (Modular Cards) ================= */
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; margin-bottom: 24px;}
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-bottom: 24px;}
+        .grid-dashboard { display: grid; grid-template-columns: 2fr 1.2fr; gap: 24px; margin-bottom: 24px;}
+
+        .tilt-card {
+            background: var(--bg-panel); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+            border: 1px solid var(--glass-border); border-radius: var(--radius-lg);
+            padding: 32px; box-shadow: var(--glass-shadow);
+            display: flex; flex-direction: column; position: relative; overflow: hidden;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease; transform-style: preserve-3d;
+        }
+        .tilt-card:hover { border-color: rgba(212, 175, 55, 0.4); box-shadow: 0 30px 60px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.05); z-index: 10;}
+
+        /* 内容与排版 */
+        h3 { font-size: 1.4rem; color: #fff; margin-bottom: 16px; font-weight: 400; transform: translateZ(20px); display: flex; align-items: center; gap: 10px;}
+        h4 { font-size: 1.1rem; color: var(--accent-gold); margin-bottom: 12px; font-weight: 400; transform: translateZ(15px);}
+        p { margin-bottom: 16px; color: var(--text-muted); font-size: 0.95rem; text-align: justify; transform: translateZ(10px);}
+        ul, ol { margin-left: 20px; margin-bottom: 16px; color: var(--text-muted); font-size: 0.95rem; transform: translateZ(10px);}
+        li { margin-bottom: 8px; }
+
+        /* 定制内嵌滚动条 (完美容纳万字长文) */
+        .scroll-panel { flex: 1; overflow-y: auto; padding-right: 12px; margin-top: 8px; transform: translateZ(10px);}
+        .scroll-panel::-webkit-scrollbar { width: 4px; }
+        .scroll-panel::-webkit-scrollbar-track { background: transparent; }
+        .scroll-panel::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.2); border-radius: 4px; }
+        .scroll-panel::-webkit-scrollbar-thumb:hover { background: var(--accent-gold); }
+
+        /* 图片与视觉 */
+        .img-wrapper { border-radius: var(--radius-md); overflow: hidden; height: 200px; position: relative; border: 1px solid var(--glass-border); transform: translateZ(15px); margin-bottom: 16px; background: linear-gradient(135deg, rgba(212,175,55,0.1), rgba(0,0,0,0.5));}
+        .visual-img { width: 100%; height: 100%; object-fit: cover; opacity: 0.7; filter: grayscale(20%) sepia(20%) hue-rotate(5deg); transition: 0.8s; }
+        .tilt-card:hover .visual-img { opacity: 1; filter: grayscale(0%) sepia(0%); transform: scale(1.05); }
+        .img-overlay { position: absolute; inset: 0; background: linear-gradient(to top, var(--bg-base), transparent 80%); }
+
+        /* ================= 6. 高级数据可视化图表 ================= */
+        
+        /* 业务流程链路图 */
+        .workflow-pipeline { display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.5); border-radius: 12px; padding: 20px; border: 1px solid rgba(255,255,255,0.05); margin: 24px 0; transform: translateZ(20px);}
+        .flow-node { text-align: center; flex: 1; }
+        .flow-node .icon { width: 36px; height: 36px; border-radius: 50%; background: rgba(212, 175, 55, 0.1); border: 1px solid var(--accent-gold); margin: 0 auto 8px auto; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--accent-gold); box-shadow: 0 0 10px rgba(212,175,55,0.2);}
+        .flow-node .label { color: var(--text-main); font-size: 0.85rem;}
+        .flow-arrow { color: var(--text-muted); opacity: 0.5; }
+
+        /* 甜甜圈图表 */
+        .chart-wrapper { display: flex; align-items: center; gap: 40px; margin-top: 16px; transform: translateZ(20px);}
+        .donut-chart {
+            width: 220px; height: 220px; border-radius: 50%; flex-shrink: 0;
+            background: conic-gradient(var(--accent-gold) 0% 20%, #a68a29 20% 40%, #8c7320 40% 55%, #f5d76e 55% 65%, #c8b77a 65% 70%, #ff9f0a 70% 80%, rgba(255,255,255,0.1) 80% 100%);
+            position: relative; display: flex; justify-content: center; align-items: center; box-shadow: 0 0 30px rgba(212, 175, 55, 0.15);
+        }
+        .donut-inner { width: 140px; height: 140px; background: var(--bg-panel); border-radius: 50%; display: flex; flex-direction: column; justify-content: center; align-items: center; border: 1px solid var(--glass-border); }
+        .donut-inner span { font-size: 2rem; color: #fff; font-weight: 300; }
+        .donut-inner small { color: var(--text-muted); font-size: 0.8rem; }
+        .chart-legend { flex: 1; list-style: none; margin:0;}
+        .chart-legend li { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 0.85rem; color: var(--text-muted); }
+        .chart-legend .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;}
+
+        /* 进度条刻度尺 */
+        .progress-list { display: flex; flex-direction: column; gap: 20px; transform: translateZ(20px);}
+        .progress-header { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.9rem;}
+        .progress-header .title { color: #fff; } .progress-header .value { color: var(--accent-gold);}
+        .progress-track { width: 100%; height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px; overflow: hidden;}
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #8c7320, var(--accent-gold)); border-radius: 3px; position: relative;}
+
+        /* 垂直时间轴 */
+        .timeline-vertical { border-left: 2px solid rgba(212, 175, 55, 0.2); margin-left: 12px; padding-left: 30px; margin-top: 24px; transform: translateZ(15px);}
+        .timeline-node { position: relative; margin-bottom: 40px; }
+        .timeline-node::before { content: ''; position: absolute; left: -38px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--bg-base); border: 2px solid var(--accent-gold); box-shadow: 0 0 15px rgba(212, 175, 55, 0.6); transition: 0.3s;}
+        .timeline-node:hover::before { background: var(--accent-gold); box-shadow: 0 0 25px var(--accent-gold-light);}
+
+        /* 页脚 */
+        footer { padding: 80px 0; border-top: 1px solid var(--glass-border); display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 60px; z-index: 2; position: relative; background: linear-gradient(to top, rgba(212,175,55,0.03), transparent);}
+
+        @media (max-width: 1024px) {
+            .hero-section { flex-direction: column; text-align: center; padding-top: 100px; height: auto;}
+            .hero-subtitle::after { display: none; }
+            .app-layout { flex-direction: column; padding: 20px; }
+            .sidebar { width: 100%; height: auto; position: relative; top: 0; padding: 20px; }
+            .nav-menu { flex-direction: row; flex-wrap: wrap; }
+            .grid-2, .grid-dashboard, .grid-3 { grid-template-columns: 1fr; }
+            .chart-wrapper { flex-direction: column; align-items: flex-start;}
+        }
+    </style>
+</head>
+<body>
+
+    <div class="scanline"></div>
+    <div class="ambient-light light-top"></div>
+    <div class="ambient-light light-bottom"></div>
+    <div class="bg-grid"></div>
+
+    <div class="scroll-progress" id="progressBar"></div>
+
+    <header>
+        <div class="nav-container">
+            <a href="#" class="logo-group">
+                <div class="logo-mark nav-size">
+                    <div class="logo-ring-outer"></div><div class="logo-ring-inner"></div><div class="logo-core"></div>
+                </div>
+                <div class="logo-text">RWA<span>Pond</span></div>
+            </a>
+        </div>
+    </header>
+
+    <section class="hero-section" id="home">
+        <div class="hero-left">
+            <div class="hero-subtitle">GLOBAL RWA TERMINAL</div>
+            <h1 class="hero-title">构建全球现实资产<br>代币化新范式<span class="sys-cite"></span></h1>
+            <p class="hero-desc">合规为筑基，技术为支撑，流动性为目标。打通现实资产与数字金融的高效连接，构建可持续、可规模化、可资本化的数字化生态基础设施平台。<span class="sys-cite"></span></p>
+            <a href="#dashboard" class="hero-btn">ENTER DASHBOARD →</a>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 24px;">RWA平台项目合作方案简述 · RWA Digital Asset Technology Co., Ltd.<span class="sys-cite"></span></p>
+        </div>
+
+        <div class="hero-right">
+            <div class="mega-logo-container">
+                <div class="orbit-track">
+                    <div class="orbit-node node-1">ADGM 合规确权</div>
+                    <div class="orbit-node node-2">BSC 链上发行</div>
+                    <div class="orbit-node node-3">全球资本流动</div>
+                </div>
+                <div class="logo-mark mega-size">
+                    <div class="logo-ring-outer"></div>
+                    <div class="logo-ring-inner"></div>
+                    <div class="logo-core"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="app-layout" id="dashboard">
+        
+        <aside class="sidebar">
+            <ul class="nav-menu">
+                <li class="nav-item"><a href="#page-overview" class="active">01. 平台全景与理念</a></li>
+                <li class="nav-item"><a href="#page-architecture">02. 联合生态架构矩阵</a></li>
+                <li class="nav-item"><a href="#page-tokenomics">03. 代币经济学数据</a></li>
+                <li class="nav-item"><a href="#page-advantages">04. 优势与风控机制</a></li>
+                <li class="nav-item"><a href="#page-roadmap">05. 阶段性成长路线图</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            
+            <section class="page-section visible" id="page-overview">
+                <div class="section-header"><h2>一、项目整体介绍<span class="sys-cite"></span></h2></div>
+                <div class="grid-dashboard">
+                    <div class="tilt-card">
+                        <h3>平台概述与核心链路 <span style="font-size: 0.8rem; background: rgba(212,175,55,0.2); padding: 4px 10px; border-radius: 12px; border: 1px solid var(--accent-gold);">ADGM Registered</span></h3>
+                        <div class="scroll-panel" style="max-height: 200px;">
+                            <p>RWA Digital Asset Technology Co., Ltd. 是一家专注于现实资产代币化（Real World Asset Tokenization, RWA）的全球化平台型公司，<span class="sys-cite"></span> 本RWA（现实资产代币化）平台核心定位为「全球领先的现实资产代币化基础设施平台」，以合规为前提、技术为支撑、全球流动性为目标，打通现实资产与数字金融、全球资本市场的高效连接。<span class="sys-cite"></span> 平台公司注册于阿布扎比国际金融中心（ADGM），依托ADGM的监管与政策优势，筑牢合规根基，同时已启动在阿布扎比各类相关合规牌照的申请工作，为平台全阶段运营提供坚实合规保障。<span class="sys-cite"></span></p>
+                            <p>公司以“真实资产 × 合规结构 × 链上发行 × 全球流动性 × 资本终局”为核心战略框架，整合中东优质实体资产资源、跨区域合规基金架构、NFT+BSC链BEP-20双层代币发行体系、数字金融分发能力以及全球资本市场上市路径规划，打造一个可持续、可规模化、可资本化的现实资产数字化平台。<span class="sys-cite"></span> 区别于单一地产基金、单一链上项目或纯Web3协议型项目，我们构建的是一个多层级协同结构的平台模型。不仅解决现实资产与链上流动性之间的断层，更打通资产发行与资本市场终局之间的路径，实现从“资产管理”到“资本平台”的跃迁。<span class="sys-cite"></span> 基于中东核心资产资源、战略资本背书、香港上市公司治理协同等，力争在三年内打造行业第一的专业RWA平台，实现市值超100亿美元的上市目标。<span class="sys-cite"></span> 这不是一个单一资产项目的叙事，而是一套面向未来十年的现实资产数字化基础设施战略。<span class="sys-cite"></span></p>
+                        </div>
+                        
+                        <h4 style="margin-top: 24px;">全链路生态体系<span class="sys-cite"></span></h4>
+                        <div class="workflow-pipeline">
+                            <div class="flow-node"><div class="icon">1</div><div class="label">资产筛选</div></div><div class="flow-arrow">→</div>
+                            <div class="flow-node"><div class="icon">2</div><div class="label">合规确权</div></div><div class="flow-arrow">→</div>
+                            <div class="flow-node"><div class="icon">3</div><div class="label">链上发行</div></div><div class="flow-arrow">→</div>
+                            <div class="flow-node"><div class="icon">4</div><div class="label">流通交易</div></div><div class="flow-arrow">→</div>
+                            <div class="flow-node"><div class="icon">5</div><div class="label">资本退出</div></div>
+                        </div>
+                    </div>
+
+                    <div class="tilt-card">
+                        <h3>核心理念：虚拟资产下链<span class="sys-cite"></span></h3>
+                        <div class="scroll-panel" style="max-height: 120px;">
+                            <p>需要明确的是，我们对RWA概念的理解，区别于行业普遍认知：行业常规认为RWA是“用crypto给现实资产增加流动性”，而我们恰恰相反，核心是通过<strong>现实资产为crypto增加流动性</strong>。<span class="sys-cite"></span> RWA并非仅作上链工具，其更大核心意义在于实现“虚拟资产下链”——不仅让crypto用户直接投资现实优质资产，更让纯粹具备金融属性的虚拟货币真正参与现实世界建设，赋能实体经济发展，同时让持有者享受社会进步红利，实现双向赋能、共生发展。<span class="sys-cite"></span></p>
+                        </div>
+                        <div class="img-wrapper" style="margin-top: 16px;">
+                            <img src="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?q=80&w=800&auto=format&fit=crop" alt="Dubai Real Estate" class="visual-img">
+                            <div class="img-overlay"></div>
+                            <div style="position: absolute; bottom: 16px; left: 16px; z-index:2;">
+                                <h4 style="color:#fff; margin:0;">初期落地场景<span class="sys-cite"></span></h4>
+                                <p style="margin:0; font-size:0.8rem; color:var(--accent-gold);">迪拜房地产 RWA 板块<span class="sys-cite"></span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="page-section" id="page-architecture">
+                <div class="section-header"><h2>二、多方联合生态架构<span class="sys-cite"></span></h2></div>
+                <div class="tilt-card" style="margin-bottom: 24px;">
+                    <p>平台整体采用“多方联合+合规筑基+技术赋能”的三层架构，确保资产安全、交易合规、全球可参与。RWA Digital Asset Technology Co., Ltd. 并非单一团队发起，而是由多家具有真实资产资源、资本市场经验、全球上市能力与Web3分发体系的机构联合发起。<span class="sys-cite"></span> <strong>结构持股及其他方：</strong> RWA中东资产管理公司 占股20%、NEXA集团 占股15%、战略合作伙伴 占股10%、管理团队 占股10%、优越国际 占股5%、阿布扎比皇室基金 占股10%、香港紫元元控股 占股10%、Web3知名投资人(5名) 占股20%。<span class="sys-cite"></span></p>
+                </div>
+                
+                <div class="grid-3">
+                    <div class="tilt-card">
+                        <h4>RWA中东资产管理 (20%)<span class="sys-cite"></span></h4>
+                        <div class="scroll-panel" style="max-height: 120px;">
+                            <p>立足迪拜，依托地产资源与资本环境。在VARA监管体系下开展业务。核心能力：迪拜核心房产项目筛选获取、房产RWA结构设计（NFT+BSC链BEP-20双层模型）、多基金滚动扩张机制、实体资产尽调。承担资产发起、筛选、基金结构设计及合规持有，是实体与链上的对接中枢。<span class="sys-cite"></span></p>
+                        </div>
+                    </div>
+                    <div class="tilt-card">
+                        <h4>NEXA集团 (15%)<span class="sys-cite"></span></h4>
+                        <div class="scroll-panel" style="max-height: 120px;">
+                            <p>面向 Web3 的国际离岸数字银行。核心架构 Pay × Earn × Market。提供国际离岸数字账户、资产展示与收益承载、全球支付与回流体系。承担：RWA代币发行入口、用户认购、二级流通支持与跨境支付闭环。<span class="sys-cite"></span></p>
+                        </div>
+                    </div>
+                    <div class="tilt-card">
+                        <h4>优越国际资本 VIC (5%)<span class="sys-cite"></span></h4>
+                        <div class="scroll-panel" style="max-height: 120px;">
+                            <p>全球上市架构与资本合伙人。具备纳斯达克/港交所/新加坡/中东上市路径设计、SPAC/IPO/RTO操作经验、前期资本支持与股权绑定模式。承担全球资本市场对接、战略投资与Pre-IPO引进，为平台构建明确的资本终局。<span class="sys-cite"></span></p>
+                        </div>
+                    </div>
+                    <div class="tilt-card">
+                        <h4>阿联酋皇室基金 (10%)<span class="sys-cite"></span></h4>
+                        <div class="scroll-panel" style="max-height: 100px;">
+                            <p>长期参与能源地产等投资的资本配置方。战略意义：为RWA资产提供长期资本背书、提升国际市场信任度、强化中东区域资源协同、提供资金锚点与信用稳定性。承担战略投资与制度稳定性增强。<span class="sys-cite"></span></p>
+                        </div>
+                    </div>
+                    <div class="tilt-card">
+                        <h4>紫元元控股 8223.HK (10%)<span class="sys-cite"></span></h4>
+                        <div class="scroll-panel" style="max-height: 100px;">
+                            <p>香港联交所GEM上市公司。从融资租赁转型数字化医疗。核心能力：上市公司规范治理与审计体系支撑、跨境资本运作经验。承担大健康项目RWA结构规划支持与未来市场协同路径。<span class="sys-cite"></span></p>
+                        </div>
+                    </div>
+                    <div class="tilt-card" style="background: rgba(212, 175, 55, 0.05); border-color: rgba(212, 175, 55, 0.3);">
+                        <h4>ADGM 国际金融中心合规<span class="sys-cite"></span></h4>
+                        <div class="scroll-panel" style="max-height: 100px;">
+                            <p>注册于阿布扎比阿玛尔岛。优势：独立基于普通法的立法与司法体系（FSRA监管）；零税收政策，外资100%控股无外汇管制；创新友好的代币发行框架；接轨FATF防洗钱标准。已正式启动合规牌照（代币发行、交易、资管）申请，筑牢全阶段运营合规根基。<span class="sys-cite"></span></p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="page-section" id="page-tokenomics">
+                <div class="section-header"><h2>三、RWAP 代币经济模型可视化<span class="sys-cite"></span></h2></div>
+                <div class="grid-dashboard" style="grid-template-columns: 1fr 1fr;">
+                    
+                    <div class="tilt-card">
+                        <h3>分配与锁仓释放机制<span class="sys-cite"></span></h3>
+                        <p style="font-size: 0.85rem;">总量 21 亿枚（BSC Bep-20），固定总量不增发。采用“合理分配、分级释放、长期绑定”规则，贯穿平台初期迪拜房地产及中长期多品类资产全阶段。<span class="sys-cite"></span></p>
+                        <div class="chart-wrapper">
+                            <div class="donut-chart">
+                                <div class="donut-inner">
+                                    <span>21<small style="font-size: 1rem;">亿</small></span>
+                                    <small>RWAP Total</small>
+                                </div>
+                            </div>
+                            <ul class="chart-legend">
+                                <li><div class="dot" style="background: var(--accent-gold);"></div>社区激励 20% <br><span style="font-size:0.75rem;opacity:0.6;">锁12个月，按3年释放给贡献者</span><span class="sys-cite"></span></li>
+                                <li><div class="dot" style="background: #a68a29;"></div>团队及员工 20% <br><span style="font-size:0.75rem;opacity:0.6;">锁12个月，按5年释放</span><span class="sys-cite"></span></li>
+                                <li><div class="dot" style="background: #8c7320;"></div>基金会留存 15% <br><span style="font-size:0.75rem;opacity:0.6;">锁12月按5年放，平准基金维持币价</span><span class="sys-cite"></span></li>
+                                <li><div class="dot" style="background: #f5d76e;"></div>生态建设金库 10% <br><span style="font-size:0.75rem;opacity:0.6;">锁12个月，平台项目必须质押使用</span><span class="sys-cite"></span></li>
+                                <li><div class="dot" style="background: #c8b77a;"></div>私募10% / 天使5% <br><span style="font-size:0.75rem;opacity:0.6;">锁6个月，按3年释放</span><span class="sys-cite"></span></li>
+                                <li><div class="dot" style="background: #ff9f0a;"></div>市场投放 20% <br><span style="font-size:0.75rem;opacity:0.6;">用于上各大交易所时向市场投放</span><span class="sys-cite"></span></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="tilt-card">
+                        <h3>核心商业收入支柱<span class="sys-cite"></span></h3>
+                        <div class="scroll-panel">
+                            <p style="font-size: 0.85rem;">定位「平台生态权益凭证+资产流通媒介」，价值由代码维持、由代币驱动、由社群共享。<span class="sys-cite"></span></p>
+                            <div class="progress-list">
+                                <div class="progress-item">
+                                    <div class="progress-header"><span class="title">(1) 资产代币化服务费</span><span class="value">铸造成本<span class="sys-cite"></span></span></div>
+                                    <div class="progress-track"><div class="progress-fill" style="width: 85%;"></div></div>
+                                    <p style="font-size: 0.8rem; margin: 4px 0 0 0; opacity: 0.7;">资产上链提供基础设施（法律映射、估值审核、合约部署）收取固定比例服务费。<span class="sys-cite"></span></p>
+                                </div>
+                                <div class="progress-item">
+                                    <div class="progress-header"><span class="title">(2) 交易与流动性手续费</span><span class="value">0.1–0.3%<span class="sys-cite"></span></span></div>
+                                    <div class="progress-track"><div class="progress-fill" style="width: 70%; background: #a68a29;"></div></div>
+                                    <p style="font-size: 0.8rem; margin: 4px 0 0 0; opacity: 0.7;">买卖资产、参与流动性池或抵押贷款时收取，维护交易稳定性与激励。<span class="sys-cite"></span></p>
+                                </div>
+                                <div class="progress-item">
+                                    <div class="progress-header"><span class="title">(3) 广告和推荐费</span><span class="value">生态流量<span class="sys-cite"></span></span></div>
+                                    <div class="progress-track"><div class="progress-fill" style="width: 50%; background: #8c7320;"></div></div>
+                                    <p style="font-size: 0.8rem; margin: 4px 0 0 0; opacity: 0.7;">项目方用RWAP支付首页推荐或定制广告费，精准触达高价值投资者。<span class="sys-cite"></span></p>
+                                </div>
+                                <div class="progress-item">
+                                    <div class="progress-header"><span class="title">(4) 咨询与合作收入</span><span class="value">TaaS<span class="sys-cite"></span></span></div>
+                                    <div class="progress-track"><div class="progress-fill" style="width: 35%; background: #f5d76e;"></div></div>
+                                    <p style="font-size: 0.8rem; margin: 4px 0 0 0; opacity: 0.7;">向银行/家办开放技术，提供定制镜像模型及顾问，输出「信任即服务」。<span class="sys-cite"></span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="page-section" id="page-advantages">
+                <div class="section-header"><h2>四、优势与风控机制<span class="sys-cite"></span></h2></div>
+                <div class="grid-2">
+                    <div class="tilt-card">
+                        <h3>平台四大核心优势<span class="sys-cite"></span></h3>
+                        <div class="scroll-panel" style="max-height: 250px;">
+                            <ul>
+                                <li><strong>（一）区域与合规优势：</strong>ADGM独立监管体系、零税收、外资100%控股，大幅降低运营与合规风险；聚焦中东迪拜初期板块，具备国际化外资友好、产权清晰、无外汇管制等优势。主动申请阿布扎比核心牌照，具备更强合规公信力与全球认可度。<span class="sys-cite"></span></li>
+                                <li><strong>（二）模式优势：</strong>“合规基金+SPV实体+BSC链上发行+RWAP代币”模式。保障资产真实可追溯合规，解决传统资产投资门槛高、流动性差痛点，实现“资产→代币→流通→收益”高效转化。<span class="sys-cite"></span></li>
+                                <li><strong>（三）生态优势：</strong>多方联合整合全链条资源。RWAP代币统一适配全阶段降低学习成本；BSC链高效低成本适配跨境交易；依托ADGM网络对接全球资本。<span class="sys-cite"></span></li>
+                                <li><strong>（四）监管与信任优势：</strong>ADGM国际信用背书接轨国际风控标准。主动申请合规牌照强化合规能力，大幅提升全球投资者与资产方的信任度。<span class="sys-cite"></span></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="tilt-card">
+                        <h3>严密风险控制体系<span class="sys-cite"></span></h3>
+                        <div class="scroll-panel" style="max-height: 250px;">
+                            <ul>
+                                <li><strong>（一）合规体系建设：</strong>全程遵循ADGM、DIFC(FSRA)标准，律所审计出具意见。设立合规部门专职追踪牌照进展，落实反洗钱(AML)、反恐怖融资等FATF接轨要求，筑牢防线。<span class="sys-cite"></span></li>
+                                <li><strong>（二）资产风控：</strong>建立严格资产筛选，初期房产需经多轮尽调（产权、估值、无纠纷），中期拓展同步完善标准。定期估值与排查，规避资产贬值等物理与权属风险。<span class="sys-cite"></span></li>
+                                <li><strong>（三）代币风控：</strong>BSC上链全程可追溯；设置合理锁仓释放防抛压；落实KYC/AML审核，建立代币交易监控机制，实时监测交易流向杜绝洗钱违规行为。<span class="sys-cite"></span></li>
+                                <li><strong>（四）投资者保障：</strong>建立透明信息披露（资产状态/代币流通/收益明细/牌照进展）；明确收益分配规则与资本退出通道；搭建投资者响应反馈通道。<span class="sys-cite"></span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="page-section" id="page-roadmap">
+                <div class="section-header"><h2>五、阶段性成长路线图 (Roadmap)<span class="sys-cite"></span></h2></div>
+                <div class="tilt-card">
+                    <p style="margin-bottom: 20px;">结合平台分阶段推进策略，明确各阶段核心目标与落地计划，确保稳步发展、风险可控、逐步扩容：<span class="sys-cite"></span></p>
+                    <div class="timeline-vertical">
+                        <div class="timeline-node active">
+                            <h4>（一）初期阶段 (3-6个月)：迪拜房地产RWA落地验证<span class="sys-cite"></span></h4>
+                            <div class="scroll-panel" style="max-height: 140px; margin-top:0;">
+                                <p><strong>核心目标：</strong>跑通“资产筛选→合规结构→BSC链上发行→代币流通→收益分配”全流程；完成核心合规牌照落地；积累核心用户验证可行性与合规性。<span class="sys-cite"></span> 聚焦迪拜Marina/Downtown/Palm Jumeirah等核心区优质住宅商业地产。由专项合规基金收购/长租持有，通过SPV采用“NFT+RWAP代币”双层模型。NFT对应房产，持有者可切割为1万份BSC链Bep-20代币(暂定MEHC)便于流通。搭建BSC交易通道，按季/年度分配租金与增值收益。严格KYC/AML风控。<span class="sys-cite"></span></p>
+                            </div>
+                        </div>
+
+                        <div class="timeline-node">
+                            <h4>（二）中期阶段 (6-12个月)：多品类资产拓展<span class="sys-cite"></span></h4>
+                            <div class="scroll-panel" style="max-height: 100px; margin-top:0;">
+                                <p><strong>核心目标：</strong>在初期板块稳定运营后，新增大宗商品、能源、pro-ipo等多类型现实资产。<span class="sys-cite"></span> 优化技术架构与RWAP代币应用场景，扩大全球流动性覆盖，吸引更多国际机构投资者入驻。依托ADGM资源与牌照优势拓展全球合作渠道，完善分配退出机制。<span class="sys-cite"></span></p>
+                            </div>
+                        </div>
+
+                        <div class="timeline-node" style="margin-bottom: 0;">
+                            <h4>（三）长期阶段 (3年以上)：全品类RWA生态成熟与资本终局<span class="sys-cite"></span></h4>
+                            <div class="scroll-panel" style="max-height: 100px; margin-top:0;">
+                                <p><strong>核心目标：</strong>打造全球领先的全品类现实资产代币化基础设施标杆。<span class="sys-cite"></span> 完善RWAP代币生态实现全球流通，打通全球资本市场退出通道，实现“资产代币化→平台公司上市”（币股同权）的资本终局。进一步拓展合规牌照，成为RWA行业标杆。<span class="sys-cite"></span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <footer>
+        <div class="logo-mark footer-size">
+            <div class="logo-ring-outer"></div><div class="logo-ring-inner"></div><div class="logo-core"></div>
+        </div>
+        <div class="logo-text" style="font-size: 2.5rem; margin-bottom: 12px;">RWA<span>Pond</span></div>
+        <p style="color: var(--text-muted); font-size: 0.95rem; letter-spacing: 1px;">全球现实资产代币化新范式<br>© 2026 RWA Digital Asset Technology Co., Ltd. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // 1. 滚动进度条
+        window.addEventListener('scroll', () => {
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progressBar").style.width = scrolled + "%";
+        });
+
+        // 2. 滚动视差呈现动画 (Fade-up)
+        const observerOptions = { root: null, rootMargin: '0px', threshold: 0.1 };
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) { entry.target.classList.add('visible'); }
+            });
+        }, observerOptions);
+        document.querySelectorAll('.page-section').forEach(el => observer.observe(el));
+
+        // 3. 左侧导航联动 (Scrollspy)
+        const sections = document.querySelectorAll('.page-section');
+        const navLinks = document.querySelectorAll('.nav-item a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= (sectionTop - 250)) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) {
+                    link.classList.add('active');
+                }
+            });
+        });
+
+        // 4. 全息 3D 卡片交互 (3D Tilt)
+        const tiltCards = document.querySelectorAll('.tilt-card');
+        tiltCards.forEach(card => {
+            card.addEventListener('mousemove', e => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                // 倾斜系数
+                const rotateX = ((y - centerY) / centerY) * -4; 
+                const rotateY = ((x - centerX) / centerX) * 4;
+
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+            });
+
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = `perspective(1000px) rotateX(0) rotateY(0) scale3d(1, 1, 1)`;
+            });
+        });
+    </script>
+</body>
+</html>
